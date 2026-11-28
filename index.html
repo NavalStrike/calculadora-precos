@@ -106,6 +106,7 @@ th.n,td.n{text-align:right}
 .cmp .tr{background:var(--soft);border-radius:6px;height:12px;overflow:hidden}.cmp .tr i{display:block;height:100%;border-radius:6px}
 .empty{text-align:center;color:var(--mut);padding:26px 10px}
 .hint{font-size:13px;color:var(--mut)}
+.applink{color:var(--acc);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 .chk{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);font-weight:600;min-height:44px;cursor:pointer}
 .chk input{width:22px;height:22px;min-height:0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;z-index:50;max-width:92vw;font-size:15px}
@@ -427,6 +428,8 @@ function vBill(){
    ${grp.map(g=>`<div><span>${esc(g.x.name)}</span><span class="tr"><i style="width:${g.s.ytd/gmax*100}%;background:hsl(${g.x.h} ${g.x.s} 45%)"></i></span><b class="money">${M(g.s.ytd)}</b></div>`).join('')}
    <p class="hint">${L('Grupo','Group')}: ${M(grp.reduce((s,g)=>s+g.s.ytd,0))} ${L('no ano','this year')} · ${L('TCV do grupo','Group TCV')} ${M(grp.reduce((s,g)=>s+g.s.tcv,0))}</p></section>`;
 }
+const APP_URL='https://navalstrike.github.io/calculadora-precos/';
+const appLink=(cls='')=>`<a class="applink ${cls}" href="${APP_URL}" target="_blank" rel="noopener">navalstrike.github.io/calculadora-precos</a>`;
 const STAT={pendente:['Por receber','Unpaid'],paga:['Paga','Paid'],anulada:['Anulada','Cancelled']},STATQ={pendente:['Em aberto','Open'],anulada:['Anulado','Cancelled']};
 function vList(){
   const c=CO(),q=S.q.trim().toLowerCase();
@@ -479,8 +482,13 @@ function vCo(){
    <label style="margin-top:14px">${L('Tom da cor','Colour hue')} (${c.h}°)</label><input type="range" min="0" max="359" value="${c.h}" data-co="h" style="padding:0;min-height:44px;background:none;border:0;accent-color:var(--acc)">
   </section>
   <section class="card"><header><h2>${L('Instalar no telemóvel','Install on your phone')}</h2></header>
-   <p class="hint" style="margin-top:0">${standalone?L('Esta é a versão instalável. Os dados ficam guardados neste telemóvel.','This is the installable version. Data is kept on this phone.'):L('A versão instalável abre-se em navalstrike.github.io/calculadora-precos. Use a cópia de segurança para levar os dados de uma versão para a outra.','The installable version opens at navalstrike.github.io/calculadora-precos. Use the backup to move data between versions.')}</p>
-   <div class="row">${installEvt?`<button class="btn p" data-act="install">${L('Instalar app','Install app')}</button>`:''}<button class="btn g" data-act="install-help">${L('Como instalar','How to install')}</button></div></section>
+   ${standalone?`<p class="hint" style="margin-top:0">${L('Esta é a versão instalável. Os dados ficam guardados neste telemóvel.','This is the installable version. Data is kept on this phone.')}</p>`:
+   location.href.startsWith(APP_URL)?`<p style="margin:0 0 10px">${installEvt?L('Toque em "Instalar app" para a pôr no ecrã principal.','Tap "Install app" to add it to your home screen.'):L('Para instalar, veja "Como instalar".','To install, see "How to install".')}</p>`:
+   `<p style="margin:0 0 6px">${L('Abra este endereço no telemóvel e instale:','Open this address on your phone and install:')}</p>
+   <p style="margin:0 0 12px;font-size:17px;font-weight:700">${appLink()}</p>
+   <a class="btn p" href="${APP_URL}" target="_blank" rel="noopener" style="width:100%;text-decoration:none">${L('Abrir e instalar a app','Open and install the app')}</a>
+   <p class="hint">${L('Use a cópia de segurança para levar os dados de uma versão para a outra.','Use the backup to move data between versions.')}</p>`}
+   <div class="row" style="margin-top:8px">${installEvt?`<button class="btn p" data-act="install">${L('Instalar app','Install app')}</button>`:''}<button class="btn g" data-act="install-help">${L('Como instalar','How to install')}</button></div></section>
   <section class="card"><header><h2>${L('Outras acções','Other actions')}</h2></header><div class="row">
    <button class="btn" data-act="newco">+ ${L('Nova empresa','New company')}</button>${c.custom?`<button class="btn g" data-act="delco">${L('Remover esta empresa','Remove this company')}</button>`:''}
    <button class="btn g" data-act="json-out">${L('Cópia de segurança','Backup')}</button><button class="btn g" data-act="json-in">${L('Importar cópia','Import backup')}</button></div>
@@ -593,7 +601,8 @@ const ACT={
   'cat-rm':i=>{const c=CO(),old=JSON.stringify(c.catalog);c.catalog.splice(+i,1);commit('settings');toast(L('Artigo removido da tabela','Item removed from the list'),()=>{c.catalog=JSON.parse(old);commit('settings')})},
   install:async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render()},
   'install-help':()=>modal(`<h3>${L('Instalar no telemóvel','Install on your phone')}</h3>
-   <p><b>Android (Chrome):</b> ${L('abra navalstrike.github.io/calculadora-precos, toque em ⋮ e depois em "Instalar app".','open navalstrike.github.io/calculadora-precos, tap ⋮ and then "Install app".')}</p>
+   <p style="font-size:17px;font-weight:700">${appLink()}</p>
+   <p><b>Android (Chrome):</b> ${L('toque no endereço acima. Se aparecer "Instalar app", toque nele; se não, toque em ⋮ e depois em "Instalar app".','tap the address above. If "Install app" appears, tap it; if not, tap ⋮ and then "Install app".')}</p>
    <p><b>iPhone (Safari):</b> ${L('abra o mesmo endereço, toque em Partilhar e depois em "Adicionar ao ecrã principal".','open the same address, tap Share and then "Add to Home Screen".')}</p>
    <p class="hint">${L('A app instalada guarda os dados no próprio telemóvel e funciona sem internet. Para passar os dados, use "Cópia de segurança" numa versão e "Importar cópia" na outra.','The installed app keeps data on the phone itself and works offline. To move data, use "Backup" in one version and "Import backup" in the other.')}</p>
    <div class="row"><button class="btn p" data-act="close">OK</button></div>`),
