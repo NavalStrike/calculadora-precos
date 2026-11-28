@@ -117,8 +117,9 @@ th.n,td.n{text-align:right}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.sticky{position:static}}
 @media(max-width:600px){
  .catT,.catT tbody,.catT tfoot{display:block;width:100%}.catT thead{display:none}
- .catT tr{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+ .catT tr{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) minmax(0,1.2fr) 40px;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
  .catT td{border:0;padding:0;width:auto!important}.catT tbody td:first-child{grid-column:1/-1}
+ .catT td.cl{font-size:14px}.catT td.cl::before{content:"= ";color:var(--mut)}
  .catT tfoot tr{border:0;grid-template-columns:minmax(0,1fr) auto}.catT tfoot td:last-child{display:none}
  .prefs{width:100%;justify-content:space-between}
  .hero .wrap{grid-template-columns:84px minmax(0,1fr)}.hero .logo{grid-row:auto}.hero .kpis{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}.kpi b{font-size:17px}
@@ -361,7 +362,9 @@ const sumHTML=()=>{const c=CO(),d=D(),r=calc(dispItems(d.items.filter(valid)),op
   </div>
   <div class="calc" id="tCalc">${esc(ruleText(c))}${T?'':`<br>${L('Ganho da empresa','Company earnings')}: <b class="money">${money(r.profit)}</b> (${r.base?((r.profit/r.base)*100).toFixed(2).replace('.',LANG==='en'?'.':','):'0'}% ${L('sobre o custo','on cost')})`}${S.cur!=='AOA'?'<br>'+esc(rateNote()):''}</div>`};
 const unitOf=(c,it)=>calc([{qty:1,price:toDisp(Number(it.price)||0)}],optsOf(c)).lines[0].unitF;
-const catSum=c=>c.catalog.reduce((s,x)=>s+toDisp(x.price||0),0);
+const catQ=x=>x.qty===undefined?1:(Number(x.qty)||0);
+const catLine=x=>Math.round(catQ(x)*toDisp(x.price||0));
+const catSum=c=>c.catalog.reduce((s,x)=>s+catLine(x),0);
 function vCalc(){
   const c=CO(),d=D(),T=tabela(c),code=CUR[S.cur].code,clients=[...new Map(invOf(c.id).sort((a,b)=>a.createdAt<b.createdAt?1:-1).map(i=>[i.client.name.trim().toLowerCase(),i.client])).values()];
   $('#view').innerHTML=`<div class="grid"><div>
@@ -452,11 +455,13 @@ function vCo(){
   </section>
   <section class="card"><header><h2>${L('Tabela de preços','Price list')}</h2><button class="btn sm" data-act="cat-add">+ ${L('Artigo','Item')}</button></header>
    <p class="hint" style="margin-top:0">${tabela(c)?L('Preços finais, sem margens.','Final prices, no margins.'):L('Valores reais, sem percentagens. As margens desta empresa são aplicadas na Calculadora.',"Real values, no percentages. This company's margins are applied in the Calculator.")} ${L('Na calculadora, ao escolher o artigo, o preço entra sozinho.','In the calculator, picking the item fills in its price.')}</p>
-   ${c.catalog.length?`<div class="scroll"><table class="catT"><thead><tr><th>${L('Artigo','Item')}</th><th class="n">${L('Preço','Price')} (${code})</th><th></th></tr></thead><tbody>${c.catalog.map((x,i)=>`<tr>
+   ${c.catalog.length?`<div class="scroll"><table class="catT"><thead><tr><th>${L('Artigo','Item')}</th><th class="n">${L('Quantidade','Quantity')}</th><th class="n">${L('Preço','Price')} (${code})</th><th class="n">Total (${code})</th><th></th></tr></thead><tbody>${c.catalog.map((x,i)=>`<tr>
      <td><input data-cat="${i}" data-kf="art" value="${esc(x.art)}" aria-label="${L('Artigo','Item')}"></td>
-     <td style="width:170px"><input data-cat="${i}" data-kf="price" placeholder="${L('Preço','Price')}" inputmode="decimal" value="${esc(inMoney(toDisp(x.price||0)))}" aria-label="${L('Preço','Price')}"></td>
+     <td style="width:100px"><input data-cat="${i}" data-kf="qty" placeholder="${L('Qtd','Qty')}" inputmode="decimal" value="${esc(String(catQ(x)).replace('.',LANG==='en'?'.':','))}" aria-label="${L('Quantidade','Quantity')}"></td>
+     <td style="width:160px"><input data-cat="${i}" data-kf="price" placeholder="${L('Preço','Price')}" inputmode="decimal" value="${esc(inMoney(toDisp(x.price||0)))}" aria-label="${L('Preço','Price')}"></td>
+     <td class="n cl" data-lt="${i}"><b>${fmtN(catLine(x))}</b></td>
      <td style="width:44px"><button class="btn x" data-act="cat-rm" data-id="${i}" aria-label="${L('Remover','Remove')}">×</button></td></tr>`).join('')}</tbody>
-     <tfoot><tr><td><b>Total (${c.catalog.length} ${c.catalog.length>1?L('artigos','items'):L('artigo','item')})</b></td><td class="n" id="catSum"><b>${money(catSum(c))}</b></td><td></td></tr></tfoot></table></div>`:`<div class="empty" style="padding:10px">${L('Tabela vazia.','The list is empty.')}</div>`}
+     <tfoot><tr><td colspan="3"><b>Total (${c.catalog.length} ${c.catalog.length>1?L('artigos','items'):L('artigo','item')})</b></td><td class="n" id="catSum"><b>${money(catSum(c))}</b></td><td></td></tr></tfoot></table></div>`:`<div class="empty" style="padding:10px">${L('Tabela vazia.','The list is empty.')}</div>`}
   </section>
   <section class="card"><header><h2>${L('Margens e factura','Margins and invoice')}</h2></header>
    <div class="fields">${f('pm',L('Margem por artigo (%)','Margin per item (%)'),'number')}${f('cm',L('Margem da empresa (%)','Company margin (%)'),'number')}
@@ -584,7 +589,7 @@ const ACT={
   disc:v=>{D().disc=+v;saveDrafts();render()},
   'bank-add':()=>{const c=CO();if(c.banks.length<4){c.banks.push({bank:'',iban:''});commit('settings');const b=document.querySelectorAll('[data-bf=bank]');b[b.length-1]?.focus()}},
   'bank-rm':i=>{const c=CO(),old=JSON.stringify(c.banks);c.banks.splice(+i,1);commit('settings');toast(L('Banco removido','Bank removed'),()=>{c.banks=JSON.parse(old);commit('settings')})},
-  'cat-add':()=>{CO().catalog.push({art:'',price:0});commit('settings');const b=document.querySelectorAll('[data-kf=art]');b[b.length-1]?.focus()},
+  'cat-add':()=>{CO().catalog.push({art:'',qty:1,price:0});commit('settings');const b=document.querySelectorAll('[data-kf=art]');b[b.length-1]?.focus()},
   'cat-rm':i=>{const c=CO(),old=JSON.stringify(c.catalog);c.catalog.splice(+i,1);commit('settings');toast(L('Artigo removido da tabela','Item removed from the list'),()=>{c.catalog=JSON.parse(old);commit('settings')})},
   install:async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render()},
   'install-help':()=>modal(`<h3>${L('Instalar no telemóvel','Install on your phone')}</h3>
@@ -614,12 +619,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();
 document.addEventListener('input',e=>{const t=e.target,d=S.settings&&D();
   if(t.dataset.cf){d.client[t.dataset.cf]=t.value;saveDrafts();return}
   if(t.dataset.f){const id=t.closest('tr').dataset.row,it=d.items.find(i=>i.id===id);if(!it)return;
-    if(t.dataset.f==='art'){it.art=t.value;const k=CO().catalog.find(x=>x.art.trim().toLowerCase()===t.value.trim().toLowerCase());if(k){it.price=k.price;const pi=t.closest('tr').querySelector('[data-f=price]');if(pi)pi.value=inMoney(toDisp(k.price))}}
+    if(t.dataset.f==='art'){it.art=t.value;const k=CO().catalog.find(x=>x.art.trim().toLowerCase()===t.value.trim().toLowerCase());if(k){it.price=k.price;it.qty=catQ(k)||1;const tr=t.closest('tr'),pi=tr.querySelector('[data-f=price]'),qi=tr.querySelector('[data-f=qty]');if(pi)pi.value=inMoney(toDisp(k.price));if(qi)qi.value=String(it.qty).replace('.',LANG==='en'?'.':',')}}
     else if(t.dataset.f==='qty'){const n=parseNum(t.value);it.qty=isNaN(n)?0:n}else{const c=toCents(t.value);it.price=isNaN(c)?0:fromDisp(c)}
     refreshCalc();return}
   if(t.id==='d-notes'){d.notes=t.value;saveDrafts();return}
   if(t.dataset.bank){const b=CO().banks[+t.dataset.bank];if(b){b[t.dataset.bf]=t.value;persist('settings')}return}
-  if(t.dataset.cat){const k=CO().catalog[+t.dataset.cat];if(k){if(t.dataset.kf==='art')k.art=t.value;else{const v=toCents(t.value);k.price=isNaN(v)?0:fromDisp(v);const s=$('#catSum');if(s)s.innerHTML='<b>'+money(catSum(CO()))+'</b>'}persist('settings')}return}
+  if(t.dataset.cat){const k=CO().catalog[+t.dataset.cat];if(k){if(t.dataset.kf==='art')k.art=t.value;else{if(t.dataset.kf==='qty'){const n=parseNum(t.value);k.qty=isNaN(n)?0:n}else{const v=toCents(t.value);k.price=isNaN(v)?0:fromDisp(v)}
+      const lt=document.querySelector(`[data-lt="${t.dataset.cat}"]`);if(lt)lt.innerHTML='<b>'+fmtN(catLine(k))+'</b>';const s=$('#catSum');if(s)s.innerHTML='<b>'+money(catSum(CO()))+'</b>'}persist('settings')}return}
   if(t.dataset.rate){const v=parseNum(t.value);if(v>0){S.settings.rates[t.dataset.rate]={rate:v,at:today()};persist('settings')}return}
   if(t.id==='q'){S.q=t.value;const p=t.selectionStart;vList();const q=$('#q');q.focus();q.setSelectionRange(p,p);return}
   if(t.dataset.co){const c=CO(),k=t.dataset.co;c[k]=['pm','cm','ivaRate','validity','h'].includes(k)?(parseNum(t.value)||0):t.value;
