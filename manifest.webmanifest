@@ -1,1 +1,41 @@
-{"name":"Calculadora de Preços · Show de Sonhos","short_name":"Preços","start_url":"./index.html","scope":"./","display":"standalone","orientation":"portrait","background_color":"#fbf5ea","theme_color":"#7a2130","lang":"pt","icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+ "name": "Calculadora de Preços",
+ "short_name": "Calculadora de Preços",
+ "description": "Facturas, orçamentos e facturação das empresas Show de Sonhos.",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#fbf5ea",
+ "theme_color": "#7a5614",
+ "lang": "pt",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "thumb.png",
+   "sizes": "1200x630",
+   "type": "image/png",
+   "form_factor": "wide",
+   "label": "Calculadora de Preços"
+  }
+ ]
+}
