@@ -76,6 +76,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 table{width:100%;border-collapse:collapse}
 th{font-size:13px;color:var(--mut);text-align:left;font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line)}
 td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+tfoot td{border-bottom:0;border-top:2px solid var(--line)}
 th.n,td.n{text-align:right}
 .items td input{min-height:40px;padding:8px 10px}
 .items .q{width:90px}.items .pr{width:150px}
@@ -107,6 +108,12 @@ th.n,td.n{text-align:right}
 .scroll{overflow-x:auto}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.sticky{position:static}}
 @media(max-width:600px){
+ .catT,.catT tbody,.catT tfoot{display:block;width:100%}.catT thead{display:none}
+ .catT tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+ .catT td{border:0;padding:0;width:auto!important}.catT tbody td:first-child,.catT tfoot td:first-child{grid-column:1/-1}
+ .catT td[data-fin]::before,.catT #catSumF::before{content:"Final ";color:var(--mut);font-size:12px;font-weight:400}
+ .catT #catSumB::before{content:"Custo ";color:var(--mut);font-size:12px;font-weight:400}.catT tfoot tr{border:0}
+ .catT td[data-fin],.catT #catSumF{text-align:right}
  .hero .wrap{grid-template-columns:84px minmax(0,1fr)}.hero .logo{grid-row:auto}.hero .kpis{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}.kpi b{font-size:17px}
  .fields{grid-template-columns:minmax(0,1fr)}
  .chart{height:180px;gap:3px}.bar em{display:none}.mlab{gap:3px;font-size:11px}
@@ -311,6 +318,8 @@ const sumHTML=()=>{const c=CO(),d=D(),r=calc(d.items.filter(valid),optsOf(c,d)),
   </div>
   <div class="calc" id="tCalc">${esc(ruleText(c))}${T?'':`<br>Ganho da empresa: <b class="money">${kz(r.profit)}</b> (${r.base?((r.profit/r.base)*100).toFixed(2).replace('.',','):'0,00'}% sobre o custo)`}</div>`};
 const unitOf=(c,it)=>calc([{...it,qty:1}],optsOf(c)).lines[0].unitF;
+const fin=c=>!tabela(c)&&(c.pm||(c.dist&&c.cm));
+const catSum=c=>c.catalog.reduce((s,x)=>({b:s.b+(x.price||0),f:s.f+unitOf(c,x)}),{b:0,f:0});
 function vCalc(){
   const c=CO(),d=D(),T=tabela(c),clients=[...new Map(invOf(c.id).sort((a,b)=>a.createdAt<b.createdAt?1:-1).map(i=>[i.client.name.trim().toLowerCase(),i.client])).values()];
   $('#view').innerHTML=`<div class="grid"><div>
@@ -399,10 +408,13 @@ function vCo(){
   </section>
   <section class="card"><header><h2>Tabela de preços</h2><button class="btn sm" data-act="cat-add">+ Artigo</button></header>
    <p class="hint" style="margin-top:0">${tabela(c)?'Os preços desta tabela são os preços finais, sem margens.':'Preços de custo: as margens desta empresa são aplicadas por cima.'} Na calculadora, ao escolher o artigo, o preço entra sozinho.</p>
-   ${c.catalog.length?`<div class="scroll"><table><thead><tr><th>Artigo</th><th class="n">Preço (Kz)</th><th></th></tr></thead><tbody>${c.catalog.map((x,i)=>`<tr>
+   ${c.catalog.length?`<div class="scroll"><table class="catT"><thead><tr><th>Artigo</th><th class="n">${tabela(c)?'Preço':'Custo'} (Kz)</th>${fin(c)?'<th class="n">Preço final (Kz)</th>':''}<th></th></tr></thead><tbody>${c.catalog.map((x,i)=>`<tr>
      <td><input data-cat="${i}" data-kf="art" value="${esc(x.art)}" aria-label="Artigo"></td>
-     <td style="width:150px"><input data-cat="${i}" data-kf="price" inputmode="decimal" value="${esc(inMoney(x.price))}" aria-label="Preço"></td>
-     <td style="width:44px"><button class="btn x" data-act="cat-rm" data-id="${i}" aria-label="Remover">×</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty" style="padding:10px">Tabela vazia.</div>'}
+     <td style="width:150px"><input data-cat="${i}" data-kf="price" placeholder="Preço" inputmode="decimal" value="${esc(inMoney(x.price))}" aria-label="Preço"></td>
+     ${fin(c)?`<td class="n" data-fin="${i}"><b>${fmt(unitOf(c,x))}</b></td>`:''}
+     <td style="width:44px"><button class="btn x" data-act="cat-rm" data-id="${i}" aria-label="Remover">×</button></td></tr>`).join('')}</tbody>
+     <tfoot><tr><td><b>Total (${c.catalog.length} artigo${c.catalog.length>1?'s':''}, 1 de cada)</b></td><td class="n" id="catSumB"><b>${kz(catSum(c).b)}</b></td>${fin(c)?`<td class="n" id="catSumF"><b>${kz(catSum(c).f)}</b></td>`:''}<td></td></tr></tfoot></table></div>
+     ${fin(c)?`<p class="hint">Preço final = custo × ${(1+c.pm/100).toFixed(2).replace('.',',')}${c.dist&&c.cm?' × '+(1+c.cm/100).toFixed(2).replace('.',','):''}, arredondado ao cêntimo: é o preço que o cliente vê na factura.</p>`:''}`:'<div class="empty" style="padding:10px">Tabela vazia.</div>'}
   </section>
   <section class="card"><header><h2>Margens e factura</h2></header>
    <div class="fields">${f('pm','Margem por artigo (%)','number')}${f('cm','Margem da empresa (%)','number')}
@@ -555,7 +567,8 @@ document.addEventListener('input',e=>{const t=e.target,d=S.settings&&D();
     refreshCalc();return}
   if(t.id==='d-notes'){d.notes=t.value;saveDrafts();return}
   if(t.dataset.bank){const b=CO().banks[+t.dataset.bank];if(b){b[t.dataset.bf]=t.value;persist('settings')}return}
-  if(t.dataset.cat){const k=CO().catalog[+t.dataset.cat];if(k){if(t.dataset.kf==='art')k.art=t.value;else{const v=toCents(t.value);k.price=isNaN(v)?0:v}persist('settings')}return}
+  if(t.dataset.cat){const k=CO().catalog[+t.dataset.cat];if(k){if(t.dataset.kf==='art')k.art=t.value;else{const v=toCents(t.value);k.price=isNaN(v)?0:v;const c=CO(),fc=document.querySelector(`[data-fin="${t.dataset.cat}"]`);if(fc)fc.innerHTML='<b>'+fmt(unitOf(c,k))+'</b>';
+      const sb=$('#catSumB'),sf=$('#catSumF'),s=catSum(c);if(sb)sb.innerHTML='<b>'+kz(s.b)+'</b>';if(sf)sf.innerHTML='<b>'+kz(s.f)+'</b>'}persist('settings')}return}
   if(t.id==='q'){S.q=t.value;const p=t.selectionStart;vList();const q=$('#q');q.focus();q.setSelectionRange(p,p);return}
   if(t.dataset.co){const c=CO(),k=t.dataset.co;c[k]=['pm','cm','ivaRate','validity','h'].includes(k)?(parseNum(t.value)||0):t.value;
     if(k==='h'){theme();t.previousElementSibling.textContent='Tom da cor ('+c.h+'°)'}
